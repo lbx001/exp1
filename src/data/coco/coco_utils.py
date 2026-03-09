@@ -4,6 +4,7 @@ COCO dataset utilities.
 
 import torch
 import torch.utils.data
+import torchvision
 
 from pycocotools.coco import COCO
 
