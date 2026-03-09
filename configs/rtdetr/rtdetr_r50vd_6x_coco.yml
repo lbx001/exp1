@@ -1,0 +1,6 @@
+__include__:
+  - ./include/rtdetr_r50vd.yml
+  - ./include/dataloader.yml
+  - ./include/optimizer.yml
+  - ../runtime.yml
+  - ../dataset/coco_detection.yml

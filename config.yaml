@@ -1,0 +1,110 @@
+# ============================================================
+# RT-DETR + SOEP 训练配置文件
+# 目标: 钢轨缺陷检测 (chipping/划痕/seams)
+# 训练图像尺寸: 640×640
+# ============================================================
+
+# 项目基本配置
+project: rtdetr
+work_dir: work_dirs/rtdetr_r50vd_soep   # 备选: work_dirs/rtdetr_r50vd_baseline
+seed: 237
+
+# ----------------------------------------------------------
+# 数据集配置
+# ----------------------------------------------------------
+dataset:
+  # 原始数据根目录（Roboflow导出的COCO格式）
+  input_root: /3250609009/workspace/data/rail/railyolo11/big_2k_coco
+  # 处理后数据输出目录
+  output_root: /3250609009/workspace/data/rail/big_2k_coco_processed_ultra
+  # 是否在训练开始时自动运行数据准备
+  auto_prepare: false
+  # 即使已处理过，是否强制重新构建
+  force_rebuild: false
+  # 训练/验证分割比例
+  train_ratio: 0.8
+  split_seed: 237
+  # 采样比例（调试用0.1，完整训练用1.0）
+  sample_ratio: 1.0           # 备选: 0.1 (快速调试)
+  # Roboflow增强重复图片分隔符
+  dedup_delim: ".rf."
+  # 标注文件匹配模式
+  annotation_globs:
+    - '/_annotations.coco.json'
+    - '/*.coco.json'
+
+# ----------------------------------------------------------
+# 类别过滤配置
+# ----------------------------------------------------------
+# 仅保留以下ID的类别（白名单）
+category_id_whitelist: [1, 2, 3]   # chipping=1, scratch=2, seams=3
+# 过滤掉以下ID的类别（黑名单）
+category_id_blacklist: [0]          # 父类别id=0不需要
+
+# 过滤小面积框（小于25像素面积的框丢弃）
+min_box_area: 25                    # 备选: 16, 100
+# 每张图最多保留的标注数量
+max_ann_per_image: 200
+
+# ----------------------------------------------------------
+# 图像裁剪配置
+# ----------------------------------------------------------
+crop:
+  enabled: true
+  size: 1536                        # 从2048x1536裁剪为1536x1536
+  mode: center                      # 备选: left, right, random
+  seed: 237
+
+# ----------------------------------------------------------
+# 训练超参数
+# ----------------------------------------------------------
+# RT-DETR框架配置文件路径
+rtdetr_config: configs/rtdetr/rtdetr_r50vd_6x_coco.yml
+
+# 训练轮数
+epochs: 120                         # 备选: 72, 200
+# 批大小（RTX 4090 24GB VRAM + SOEP建议4）
+batch_size: 4                       # 备选: 8 (无SOEP时)
+# 初始学习率
+learning_rate: 0.0001
+# 主干网络学习率（通常为LR的1/10）
+backbone_lr: 0.00001
+# 权重衰减
+weight_decay: 0.0001
+
+# 早停配置
+early_stop:
+  enabled: true
+  patience: 20                      # 连续N个epoch无改善则停止
+  monitor: mAP50                    # 监控指标
+
+# ----------------------------------------------------------
+# 模型配置
+# ----------------------------------------------------------
+num_classes: 3                      # chipping, scratch, seams
+
+# SOEP模块配置
+soep:
+  enabled: false                    # 改为true启用SOEP（需调整backbone return_idx）
+  in_channels_p2: 256               # ResNet50 P2输出通道数
+  in_channels_p3: 512               # ResNet50 P3输出通道数
+  out_channels: 512                 # 增强后P3的通道数
+
+# ----------------------------------------------------------
+# 训练技巧
+# ----------------------------------------------------------
+use_amp: true                       # 自动混合精度（AMP）
+use_ema: true                       # 指数移动平均（EMA）
+clip_max_norm: 0.1                  # 梯度裁剪
+
+# ----------------------------------------------------------
+# 日志和保存配置
+# ----------------------------------------------------------
+log_step: 50                        # 每N步打印一次日志
+checkpoint_step: 1                  # 每N个epoch保存检查点
+
+# ----------------------------------------------------------
+# 数据加载配置
+# ----------------------------------------------------------
+num_workers: 4                      # DataLoader工作进程数
+pin_memory: true
