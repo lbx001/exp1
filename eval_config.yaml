@@ -1,0 +1,38 @@
+# ============================================================
+# RT-DETR 评估配置文件
+# ============================================================
+
+# RT-DETR框架配置文件路径（与训练时一致）
+rtdetr_config: configs/rtdetr/rtdetr_r50vd_6x_coco.yml
+
+# 工作目录（包含训练结果）
+work_dir: work_dirs/rtdetr_r50vd_soep   # 备选: work_dirs/rtdetr_r50vd_baseline
+
+# 要评估的检查点路径
+# 备选: checkpoint.pth（最新），checkpoint0119.pth（指定epoch）
+checkpoint: work_dirs/rtdetr_r50vd_soep/best_map50.pth
+
+# ----------------------------------------------------------
+# 数据配置
+# ----------------------------------------------------------
+num_classes: 3                      # chipping, scratch, seams
+
+# 验证集路径（由prepare_data.py生成）
+val_img_folder: /3250609009/workspace/data/rail/big_2k_coco_processed_ultra/images
+val_ann_file: /3250609009/workspace/data/rail/big_2k_coco_processed_ultra/annotations/val.json
+
+# ----------------------------------------------------------
+# 评估设置
+# ----------------------------------------------------------
+batch_size: 4
+num_workers: 4
+
+# 评估图像尺寸（与训练一致: 640×640）
+eval_size: [640, 640]
+
+# SOEP模块配置（与训练时一致）
+soep:
+  enabled: false                    # 若训练时启用了SOEP，这里也要改为true
+  in_channels_p2: 256
+  in_channels_p3: 512
+  out_channels: 512
